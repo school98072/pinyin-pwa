@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#4F46E5">
+    <title>汉字转拼音工具</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-512.png">
+    <script src="https://unpkg.com/pinyin-pro@3.18.2/dist/index.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 480px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 24px 20px;
+        }
+
+        .input-section, .output-section {
+            margin-bottom: 20px;
+        }
+
+        .section-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 10px;
+        }
+
+        .section-label svg {
+            width: 20px;
+            height: 20px;
+            color: #4F46E5;
+        }
+
+        .input-area, .output-area {
+            width: 100%;
+            min-height: 120px;
+            padding: 16px;
+            border: 2px solid #E5E7EB;
+            border-radius: 16px;
+            font-size: 18px;
+            line-height: 1.6;
+            resize: vertical;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .input-area:focus {
+            outline: none;
+            border-color: #4F46E5;
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+        }
+
+        .output-area {
+            background: #F9FAFB;
+            border-color: #D1D5DB;
+            color: #1F2937;
+        }
+
+        .options-section {
+            background: #F3F4F6;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .option-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .option-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .option-label {
+            font-size: 14px;
+            color: #4B5563;
+            font-weight: 500;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 52px;
+            height: 28px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #D1D5DB;
+            transition: 0.3s;
+            border-radius: 28px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 22px;
+            width: 22px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .toggle-switch input:checked + .toggle-slider {
+            background-color: #4F46E5;
+        }
+
+        .toggle-switch input:checked + .toggle-slider:before {
+            transform: translateX(24px);
+        }
+
+        .select-box {
+            padding: 8px 12px;
+            border: 2px solid #E5E7EB;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+            min-width: 120px;
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .btn {
+            padding: 16px 24px;
+            border: none;
+            border-radius: 14px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+            color: white;
+            box-shadow: 0 4px 14px rgba(79, 70, 229, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
+        }
+
+        .btn-secondary {
+            background: #F3F4F6;
+            color: #4B5563;
+            border: 2px solid #E5E7EB;
+        }
+
+        .btn-secondary:active {
+            background: #E5E7EB;
+            transform: scale(0.98);
+        }
+
+        .btn-full {
+            grid-column: 1 / -1;
+        }
+
+        .btn svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            padding: 16px;
+            background: #F9FAFB;
+            border-radius: 12px;
+            margin-top: 16px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #4F46E5;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #6B7280;
+            margin-top: 4px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #1F2937;
+            color: white;
+            padding: 14px 28px;
+            border-radius: 50px;
+            font-size: 14px;
+            font-weight: 500;
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #9CA3AF;
+            font-size: 12px;
+        }
+
+        /* 动画 */
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .converting {
+            animation: pulse 1s infinite;
+        }
+
+        /* 响应式优化 */
+        @media (max-width: 480px) {
+            body {
+                padding: 0;
+            }
+            
+            .container {
+                border-radius: 0;
+                min-height: 100vh;
+            }
+            
+            .header {
+                padding: 24px 16px;
+            }
+            
+            .header h1 {
+                font-size: 24px;
+            }
+            
+            .content {
+                padding: 20px 16px;
+            }
+        }
+
+        /* 深色模式支持 */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            }
+            
+            .container {
+                background: rgba(30, 30, 46, 0.95);
+            }
+            
+            .input-area, .output-area {
+                background: #2d2d44;
+                border-color: #3d3d5c;
+                color: #e4e4e7;
+            }
+            
+            .section-label {
+                color: #e4e4e7;
+            }
+            
+            .options-section {
+                background: #2d2d44;
+            }
+            
+            .option-label {
+                color: #a1a1aa;
+            }
+            
+            .select-box {
+                background: #3d3d5c;
+                border-color: #4d4d6c;
+                color: #e4e4e7;
+            }
+            
+            .btn-secondary {
+                background: #2d2d44;
+                border-color: #3d3d5c;
+                color: #e4e4e7;
+            }
+            
+            .stats {
+                background: #2d2d44;
+            }
+            
+            .stat-label {
+                color: #a1a1aa;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📝 汉字转拼音</h1>
+            <p>快速、准确的汉字拼音转换工具</p>
+        </div>
+        
+        <div class="content">
+            <!-- 输入区域 -->
+            <div class="input-section">
+                <div class="section-label">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                    </svg>
+                    输入汉字
+                </div>
+                <textarea 
+                    class="input-area" 
+                    id="inputText" 
+                    placeholder="请输入要转换的汉字...&#10;例如：你好世界"
+                    autofocus
+                ></textarea>
+            </div>
+
+            <!-- 选项设置 -->
+            <div class="options-section">
+                <div class="option-row">
+                    <span class="option-label">显示声调</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="showTone" checked>
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="option-row">
+                    <span class="option-label">拼音风格</span>
+                    <select class="select-box" id="toneType">
+                        <option value="symbol">符号声调 (nǐ hǎo)</option>
+                        <option value="num">数字声调 (ni3 hao3)</option>
+                        <option value="none">无声调 (ni hao)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 按钮组 -->
+            <div class="btn-group">
+                <button class="btn btn-primary btn-full" id="convertBtn">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    开始转换
+                </button>
+                <button class="btn btn-secondary" id="clearBtn">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                    清除
+                </button>
+                <button class="btn btn-secondary" id="copyBtn">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                    </svg>
+                    复制拼音
+                </button>
+            </div>
+
+            <!-- 输出区域 -->
+            <div class="output-section">
+                <div class="section-label">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    拼音结果
+                </div>
+                <textarea 
+                    class="output-area" 
+                    id="outputText" 
+                    placeholder="转换后的拼音将显示在这里..."
+                    readonly
+                ></textarea>
+            </div>
+
+            <!-- 统计信息 -->
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="charCount">0</div>
+                    <div class="stat-label">字符数</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="hanziCount">0</div>
+                    <div class="stat-label">汉字数</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="pinyinCount">0</div>
+                    <div class="stat-label">拼音数</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            汉字转拼音工具 · 基于 pinyin-pro
+        </div>
+    </div>
+
+    <!-- Toast 提示 -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // 注册 Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('Service Worker registered'))
+                    .catch(err => console.log('Service Worker registration failed', err));
+            });
+        }
+
+        // 获取DOM元素
+        const inputText = document.getElementById('inputText');
+        const outputText = document.getElementById('outputText');
+        const convertBtn = document.getElementById('convertBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const showTone = document.getElementById('showTone');
+        const toneType = document.getElementById('toneType');
+        const toast = document.getElementById('toast');
+        const charCount = document.getElementById('charCount');
+        const hanziCount = document.getElementById('hanziCount');
+        const pinyinCount = document.getElementById('pinyinCount');
+
+        // 使用 pinyin-pro
+        const { pinyin } = pinyinPro;
+
+        // 显示Toast提示
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2000);
+        }
+
+        // 统计字符
+        function updateStats(text, pinyinText) {
+            charCount.textContent = text.length;
+            const hanzi = text.match(/[\u4e00-\u9fa5]/g);
+            hanziCount.textContent = hanzi ? hanzi.length : 0;
+            const pinyins = pinyinText ? pinyinText.trim().split(/\s+/) : [];
+            pinyinCount.textContent = pinyins.length;
+        }
+
+        // 转换拼音
+        function convertPinyin() {
+            const text = inputText.value.trim();
+            if (!text) {
+                showToast('请输入要转换的汉字');
+                return;
+            }
+
+            convertBtn.classList.add('converting');
+            
+            // 获取选项
+            const showToneValue = showTone.checked;
+            const toneTypeValue = toneType.value;
+
+            // 设置拼音类型
+            let type = 'symbol';
+            if (!showToneValue) {
+                type = 'none';
+            } else if (toneTypeValue === 'num') {
+                type = 'num';
+            }
+
+            try {
+                // 转换
+                const result = pinyin(text, {
+                    toneType: type,
+                    type: 'string',
+                    nonZh: 'consecutive'
+                });
+
+                outputText.value = result;
+                updateStats(text, result);
+                showToast('转换完成！');
+            } catch (error) {
+                showToast('转换出错，请重试');
+                console.error(error);
+            } finally {
+                convertBtn.classList.remove('converting');
+            }
+        }
+
+        // 清除内容
+        function clearContent() {
+            inputText.value = '';
+            outputText.value = '';
+            updateStats('', '');
+            inputText.focus();
+            showToast('已清除');
+        }
+
+        // 复制结果
+        async function copyResult() {
+            const text = outputText.value;
+            if (!text) {
+                showToast('没有可复制的内容');
+                return;
+            }
+
+            try {
+                await navigator.clipboard.writeText(text);
+                showToast('已复制到剪贴板');
+            } catch (err) {
+                // 降级方案
+                outputText.select();
+                document.execCommand('copy');
+                showToast('已复制到剪贴板');
+            }
+        }
+
+        // 事件监听
+        convertBtn.addEventListener('click', convertPinyin);
+        clearBtn.addEventListener('click', clearContent);
+        copyBtn.addEventListener('click', copyResult);
+
+        // 实时统计输入字符
+        inputText.addEventListener('input', () => {
+            updateStats(inputText.value, outputText.value);
+        });
+
+        // 选项改变时自动重新转换
+        showTone.addEventListener('change', () => {
+            if (inputText.value.trim()) {
+                convertPinyin();
+            }
+        });
+
+        toneType.addEventListener('change', () => {
+            if (inputText.value.trim()) {
+                convertPinyin();
+            }
+        });
+
+        // 键盘快捷键
+        document.addEventListener('keydown', (e) => {
+            // Ctrl/Cmd + Enter 转换
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                convertPinyin();
+            }
+            // Esc 清除
+            if (e.key === 'Escape') {
+                clearContent();
+            }
+        });
+
+        // 页面加载完成提示
+        window.addEventListener('load', () => {
+            inputText.focus();
+        });
+    </script>
+</body>
+</html>

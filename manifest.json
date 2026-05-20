@@ -1,0 +1,17 @@
+{
+  "name": "汉字转拼音工具",
+  "short_name": "汉字转拼音",
+  "description": "快速、准确的汉字拼音转换工具",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#4F46E5",
+  "theme_color": "#4F46E5",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
